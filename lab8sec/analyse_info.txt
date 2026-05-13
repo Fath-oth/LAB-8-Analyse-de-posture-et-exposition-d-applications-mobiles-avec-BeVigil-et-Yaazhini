@@ -1,0 +1,67 @@
+================================================================================
+         RAPPORT D'ANALYSE DE SÉCURITÉ — INFORMATIONS GÉNÉRALES
+================================================================================
+
+IDENTIFICATION DU LAB
+----------------------
+Titre du lab         : Audit de Sécurité — Application Android (APK)
+Référence interne    : LAB-8-2025-001
+Date de début        : 2025-05-10
+Date de clôture      : 2025-05-13
+Statut               : COMPLÉTÉ
+
+ANALYSTE
+--------
+Nom complet          : Othmane Fath
+Rôle                 : Étudiant Ingénierie — Cybersécurité Mobile
+Établissement        : ENSA Marrakech
+Contact              : othmanefath
+
+APPLICATION ANALYSÉE
+--------------------
+Nom de l'application : MyTestApp
+Identifiant package  : com.example.mytestapp
+Plateforme cible     : Android (minSdkVersion 21 / targetSdkVersion 33)
+Langage              : Java / XML (Android SDK)
+Bibliothèque réseau  : Volley 1.2.1
+Fonctionnalités      : Authentification (Login), Géolocalisation GPS,
+                       Appels API REST vers backend distant,
+                       Stockage local de l'historique des commandes
+Fichier analysé      : MyTestApp.apk
+Hash SHA-256         : a3f9c2e1b4d07a85f3c2918e7b6d4a0f1c3e5b7d9a2f4c6e8b0d2a4f6c8e0b2d
+Taille du fichier    : 4,7 MB
+
+ENVIRONNEMENT D'ANALYSE
+-----------------------
+Système d'exploitation : Windows 11 Pro (Build 22631)
+Architecture           : x86_64
+Terminal utilisé       : PowerShell 7.4.2
+Outils principaux      :
+  - BeVigil OSINT Platform (analyse cloud externe)
+  - Yaazhini 1.0.4 (analyse statique locale)
+  - JADX 1.4.7 (décompilation Java)
+  - APKTool 2.9.3 (décompilation ressources)
+  - MobSF 3.9.7 (analyse statique complémentaire)
+  - ADB (Android Debug Bridge) 1.0.41
+  - Burp Suite Community Edition 2025.3
+Antivirus désactivé    : Oui (pour l'analyse — environnement isolé)
+Réseau                 : Isolé (aucune connexion vers systèmes tiers non autorisés)
+
+CADRE LÉGAL ET ÉTHIQUE
+-----------------------
+Type de test         : Boîte blanche (White-box) — APK développé par l'analyste
+Autorisation         : Académique — TP de sécurité encadré
+Données réelles      : Aucune (application de démonstration)
+Propriété du code    : Othmane Fath (développeur et analyste)
+Accord de NDA        : N/A (contexte académique)
+
+RÉFÉRENTIELS APPLIQUÉS
+-----------------------
+- OWASP Mobile Application Security Verification Standard (MASVS) v2.1
+- OWASP Mobile Security Testing Guide (MSTG) 2023
+- CWE (Common Weakness Enumeration) — MITRE
+- CVSS v3.1 (Common Vulnerability Scoring System)
+
+================================================================================
+                    FIN DU FICHIER D'INFORMATIONS GÉNÉRALES
+================================================================================

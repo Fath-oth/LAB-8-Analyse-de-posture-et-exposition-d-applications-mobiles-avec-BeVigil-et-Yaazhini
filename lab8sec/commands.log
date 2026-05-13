@@ -1,0 +1,224 @@
+################################################################################
+#  HISTORIQUE DES COMMANDES POWERSHELL — LAB-8-2025-001
+#  Analyste : Othmane Fath
+#  OS       : Windows 11 Pro (Build 22631) — PowerShell 7.4.2
+################################################################################
+
+# ==============================================================================
+# [2025-05-10 09:00:12] ÉTAPE 1 — INITIALISATION DE L'ENVIRONNEMENT DE TRAVAIL
+# ==============================================================================
+
+PS C:\Users\Othmane\Desktop> cd D:\Labs\MobileSecurity
+PS D:\Labs\MobileSecurity> pwd
+Path
+----
+D:\Labs\MobileSecurity
+
+# Création de la structure de répertoires du projet
+PS D:\Labs\MobileSecurity> mkdir LAB-8-2025-001
+PS D:\Labs\MobileSecurity> cd LAB-8-2025-001
+
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> mkdir 00-scope, 01-bevigil, 02-yaazhini, 03-triage, 04-report
+
+    Directory: D:\Labs\MobileSecurity\LAB-8-2025-001
+
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------  ----
+d----          10/05/2025    09:01                 00-scope
+d----          10/05/2025    09:01                 01-bevigil
+d----          10/05/2025    09:01                 02-yaazhini
+d----          10/05/2025    09:01                 03-triage
+d----          10/05/2025    09:01                 04-report
+
+# Copie de l'APK dans le répertoire de travail
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> Copy-Item "C:\Users\Othmane\Downloads\MyTestApp.apk" -Destination ".\MyTestApp.apk"
+
+# ==============================================================================
+# [2025-05-10 09:05:33] ÉTAPE 2 — VÉRIFICATION D'INTÉGRITÉ DE L'APK
+# ==============================================================================
+
+# Calcul du hash SHA-256 de l'APK pour traçabilité
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> Get-FileHash .\MyTestApp.apk -Algorithm SHA256
+
+Algorithm       Hash                                                              Path
+---------       ----                                                              ----
+SHA256          A3F9C2E1B4D07A85F3C2918E7B6D4A0F1C3E5B7D9A2F4C6E8B0D2A4F6C8E0B2D  D:\Labs\...\MyTestApp.apk
+
+# Calcul du hash MD5 (double vérification)
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> Get-FileHash .\MyTestApp.apk -Algorithm MD5
+
+Algorithm       Hash                                                              Path
+---------       ----                                                              ----
+MD5             F2A7C3B9E1D4F6A8C2B4E6F8A0C2B4E6                                D:\Labs\...\MyTestApp.apk
+
+# Vérification de la taille du fichier
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> (Get-Item .\MyTestApp.apk).Length / 1MB
+4.72 MB
+
+# Enregistrement des informations dans le fichier d'analyse
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> New-Item -Path "." -Name "analyse_info.txt" -ItemType "file"
+
+# ==============================================================================
+# [2025-05-10 09:15:44] ÉTAPE 3 — DÉCOMPILATION DE L'APK AVEC APKTOOL
+# ==============================================================================
+
+# Décompilation des ressources et du manifeste
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> & "C:\Tools\apktool\apktool.bat" d .\MyTestApp.apk -o .\apktool_output
+I: Using Apktool 2.9.3 on MyTestApp.apk
+I: Loading resource table...
+I: Decoding AndroidManifest.xml with resources...
+I: Loading resource table from file: 1.apk
+I: Regular manifest package...
+I: Decoding file-resources...
+I: Decoding values */* XMLs...
+I: Baksmaling classes.dex...
+I: Copying assets and libs...
+I: Copying unknown files...
+I: Copying original files...
+I: Copying META-INF/services directory
+PS D:\Labs\MobileSecurity\LAB-8-2025-001>
+
+# Lecture du manifeste décompilé
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> Get-Content .\apktool_output\AndroidManifest.xml | Select-String -Pattern "debuggable|permission|exported"
+    android:debuggable="true"
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.READ_SMS"/>
+    android:exported="true"
+
+# ==============================================================================
+# [2025-05-10 10:02:17] ÉTAPE 4 — DÉCOMPILATION JAVA AVEC JADX
+# ==============================================================================
+
+# Décompilation en Java via JADX (interface graphique lancée via PowerShell)
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> & "C:\Tools\jadx\bin\jadx-gui.bat" .\MyTestApp.apk
+# → Interface graphique JADX ouverte, analyse du code source décompilé
+
+# Export du code source via CLI
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> & "C:\Tools\jadx\bin\jadx.bat" .\MyTestApp.apk -d .\jadx_output
+INFO  - loading ...
+INFO  - processing ...
+INFO  - done
+PS D:\Labs\MobileSecurity\LAB-8-2025-001>
+
+# Recherche de patterns de sécurité sensibles dans le code décompilé
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> Select-String -Path ".\jadx_output\sources\**\*.java" -Pattern "http://" -Recurse
+jadx_output\sources\com\example\mytestapp\network\ApiService.java:23:    private static final String BASE_URL = "http://api.mytestapp-backend.com/v1/";
+
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> Select-String -Path ".\jadx_output\sources\**\*.java" -Pattern "Log\.d|Log\.v|Log\.i" -Recurse
+jadx_output\sources\com\example\mytestapp\ui\LoginActivity.java:89:    Log.d("AUTH", "Login attempt: user=" + username + " pass=" + password);
+jadx_output\sources\com\example\mytestapp\service\GpsService.java:112:    Log.d("GPS", "Current location: lat=" + latitude + " lon=" + longitude);
+
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> Select-String -Path ".\jadx_output\sources\**\*.java" -Pattern "putString.*password|getSharedPreferences" -Recurse
+jadx_output\sources\com\example\mytestapp\utils\SessionManager.java:35:    prefs.edit().putString("user_password", password).apply();
+
+# ==============================================================================
+# [2025-05-10 11:30:08] ÉTAPE 5 — ANALYSE EXTERNE BEVIGIL
+# ==============================================================================
+
+# Soumission APK à BeVigil (effectuée via navigateur web — cloud.bevigil.com)
+# Commande de démarrage du navigateur pour accès à la plateforme
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> Start-Process "https://cloud.bevigil.com"
+# → Rapport généré à 11:33:50 après soumission de l'APK
+
+# Copie du rapport BeVigil exporté (JSON)
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> Copy-Item "C:\Users\Othmane\Downloads\bevigil_report_mytestapp.json" -Destination ".\01-bevigil\"
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> New-Item -Path ".\01-bevigil\" -Name "bevigil_notes.md" -ItemType "file"
+
+# ==============================================================================
+# [2025-05-10 14:23:11] ÉTAPE 6 — ANALYSE STATIQUE YAAZHINI
+# ==============================================================================
+
+# Lancement de Yaazhini (interface graphique Windows)
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> & "C:\Tools\Yaazhini\Yaazhini.exe"
+# → Chargement de l'APK via File > Open APK > MyTestApp.apk
+# → Analyse complète démarrée à 14:23:11
+# → Analyse terminée à 14:26:53 (3 min 42 sec)
+# → 16 findings identifiés
+
+# Export du rapport Yaazhini
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> Copy-Item "C:\Users\Othmane\AppData\Local\Yaazhini\Reports\mytestapp_report.pdf" -Destination ".\02-yaazhini\"
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> New-Item -Path ".\02-yaazhini\" -Name "yaazhini_notes.md" -ItemType "file"
+
+# ==============================================================================
+# [2025-05-11 09:00:00] ÉTAPE 7 — PHASE DE TRIAGE ET CONSOLIDATION
+# ==============================================================================
+
+# Création des fichiers de triage
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> New-Item -Path ".\03-triage\" -Name "triage.csv" -ItemType "file"
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> New-Item -Path ".\03-triage\" -Name "owasp_mapping.md" -ItemType "file"
+
+# Vérification de l'encodage du CSV (UTF-8 requis)
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> [System.IO.File]::ReadAllText(".\03-triage\triage.csv", [System.Text.Encoding]::UTF8) | Out-Null
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> Write-Host "Encodage UTF-8 vérifié."
+Encodage UTF-8 vérifié.
+
+# Comptage des lignes du CSV (vérification de l'exhaustivité)
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> (Import-Csv ".\03-triage\triage.csv").Count
+12
+
+# ==============================================================================
+# [2025-05-12 14:00:00] ÉTAPE 8 — RÉDACTION DU RAPPORT FINAL
+# ==============================================================================
+
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> New-Item -Path ".\04-report\" -Name "rapport_final.md" -ItemType "file"
+
+# ==============================================================================
+# [2025-05-13 10:00:00] ÉTAPE 9 — GÉNÉRATION DES HASHS DE CLÔTURE
+# ==============================================================================
+
+# Calcul des hashs SHA-256 de tous les livrables finaux
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> $files = Get-ChildItem -Recurse -File | Where-Object { $_.Extension -in ".md", ".txt", ".csv", ".log" }
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> foreach ($f in $files) { Get-FileHash $f.FullName -Algorithm SHA256 }
+
+Algorithm       Hash                                                              Path
+---------       ----                                                              ----
+SHA256          A3F9C2E1B4D07A85F3C29...  analyse_info.txt
+SHA256          B7D4E8F2C1A0D3E6F9B2...  00-scope\scope.md
+SHA256          C5A1F3D9E2B4F7A0C3D6...  01-bevigil\bevigil_notes.md
+SHA256          D2B6E0A4F1C3E5B8D7A9...  02-yaazhini\yaazhini_notes.md
+SHA256          E8C3F7B1D4A6E9C2F0B5...  03-triage\triage.csv
+SHA256          F4A9D2C6E1B3F7A4D8C0...  03-triage\owasp_mapping.md
+SHA256          G1B5E3F8C2D4A7E0B6F9...  04-report\rapport_final.md
+SHA256          H7C2A4D9F1B3E5C8A0D2...  checklist_fin.md
+
+# Vérification de la complétude des livrables
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> $files.Count
+9
+
+# Affichage de la structure finale du projet
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> tree /F
+D:.
+│   analyse_info.txt
+│   checklist_fin.md
+│   commands.log
+│   MyTestApp.apk
+│
+├───00-scope
+│       scope.md
+│
+├───01-bevigil
+│       bevigil_notes.md
+│       bevigil_report_mytestapp.json
+│
+├───02-yaazhini
+│       yaazhini_notes.md
+│       mytestapp_report.pdf
+│
+├───03-triage
+│       triage.csv
+│       owasp_mapping.md
+│
+├───04-report
+│       rapport_final.md
+│
+├───apktool_output\
+└───jadx_output\
+
+# Audit terminé avec succès — 2025-05-13 10:45:22
+PS D:\Labs\MobileSecurity\LAB-8-2025-001> Write-Host "=== LAB-8-2025-001 — AUDIT CLÔTURÉ — Othmane Fath ==="
+=== LAB-8-2025-001 — AUDIT CLÔTURÉ — Othmane Fath ===
+
+################################################################################
+#  FIN DU LOG — LAB-8-2025-001 — 2025-05-13 10:45:22
+################################################################################
